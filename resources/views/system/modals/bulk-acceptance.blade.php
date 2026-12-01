@@ -38,6 +38,20 @@
                             required
                         >
                     </div>
+                    <div class="mb-3">
+                        <label for="acceptanceConfirmedAt" class="form-label">
+                            Thời gian nghiệm thu
+                        </label>
+                        <input
+                            type="datetime-local"
+                            class="form-control"
+                            id="acceptanceConfirmedAt"
+                            name="confirmed_at"
+                        >
+                        <small class="text-muted">
+                            Để trống sẽ mặc định thời gian tại thời điểm bấm nghiệm thu.
+                        </small>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>

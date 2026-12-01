@@ -629,6 +629,7 @@ class MaintenanceSystemController extends Controller
         $validated = $request->validate([
             'month' => 'required|integer|min:1|max:12',
             'year'  => 'required|integer|min:2000|max:' . now()->year,
+            'confirmed_at' => 'nullable|date',
         ]);
 
         $month = (int) $validated['month'];
@@ -686,7 +687,9 @@ class MaintenanceSystemController extends Controller
             ]);
         }
 
-        $confirmedAt = now();
+        $confirmedAt = ! empty($validated['confirmed_at'])
+            ? Carbon::parse($validated['confirmed_at'], config('app.timezone'))
+            : now();
         $confirmedBy = $user->name;
         $performedBy = $user->email ?? 'SYSTEM';
         $acceptedCount = 0;
