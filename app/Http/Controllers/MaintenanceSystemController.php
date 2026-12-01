@@ -760,8 +760,7 @@ class MaintenanceSystemController extends Controller
                                 'updated_at' => $confirmedAt,
                             ]);
 
-                        $now = now();
-                        $logRows = $items
+                            $logRows = $items
                             ->whereIn('id', $stillEligibleIds)
                             ->map(fn ($item) => [
                                 'maintenance_system_id' => $item->id,
@@ -770,8 +769,8 @@ class MaintenanceSystemController extends Controller
                                 'new_status' => $item->status,
                                 'note' => "Nghiệm thu đạt tháng {$monthLabel}",
                                 'performed_by' => $performedBy,
-                                'created_at' => $now,
-                                'updated_at' => $now,
+                                'created_at' => $confirmedAt,
+                                'updated_at' => $confirmedAt,
                             ])
                             ->values()
                             ->all();
@@ -784,14 +783,22 @@ class MaintenanceSystemController extends Controller
                     });
 
                     foreach ($items->whereIn('id', $updatedIds) as $item) {
+                        // Đồng bộ dữ liệu nghiệm thu cho email
+                        $item->forceFill([
+                            'acceptance_result' => 'accepted',
+                            'acceptance_note' => null,
+                            'acceptance_confirmed_by' => $confirmedBy,
+                            'confirmed_at' => $confirmedAt,
+                            'is_confirmed' => true,
+                            'updated_at' => $confirmedAt,
+                        ]);
                         if (blank($item->technician_email)) {
                             $emailSkippedCount++;
                             continue;
                         }
 
                         try {
-                            Mail::to($item->technician_email)
-                                ->queue(new MaintenanceSystemAcceptanceMail($item));
+                            Mail::to($item->technician_email)->queue(new MaintenanceSystemAcceptanceMail($item));
                             $emailQueuedCount++;
                         } catch (\Throwable $e) {
                             $emailFailedCount++;
