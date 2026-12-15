@@ -34,7 +34,9 @@ class MaintenanceSystemController extends Controller
             if (in_array('technician_system', $roles)) {
                 $baseQuery->where(function ($q) use ($email) {
                     $q->whereRaw('LOWER(TRIM(technician_email)) = ?', [$email])
-                        ->orWhereRaw('LOWER(TRIM(created_by)) = ?', [$email]);
+                        ->orWhereRaw('LOWER(TRIM(created_by)) = ?', [$email])
+                        ->orWhereNull('technician_email')
+                        ->orWhereRaw("TRIM(technician_email) = ''");
                 });
             } elseif (in_array('user', $roles)) {
                 $baseQuery->where(function ($q) use ($email) {
@@ -907,6 +909,86 @@ class MaintenanceSystemController extends Controller
             'technician_mobile' => $item->technician_mobile,
         ]);
     }
+
+
+    public function assignToMe($id)
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vui lòng đăng nhập.'
+            ], 401);
+        }
+
+        // Chỉ kỹ thuật viên và admin được tự nhận công việc
+        if (!$user->hasAnyRole(['technician_system', 'admin'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bạn không có quyền nhận công việc.'
+            ], 403);
+        }
+
+        if (blank($user->email) || blank($user->name)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tài khoản thiếu tên hoặc email.'
+            ], 422);
+        }
+
+        try {
+            DB::transaction(function () use ($id, $user) {
+
+                $item = MaintenanceSystem::where('id', $id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Kiểm tra lại để tránh 2 người cùng nhận
+                if (!blank($item->technician_email)) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                        response()->json([
+                            'success' => false,
+                            'message' => 'Công việc đã được giao cho kỹ thuật viên khác.'
+                        ], 409)
+                    );
+                }
+
+                $item->technician_name = $user->name;
+                $item->technician_email = $user->email;
+                $item->updated_by = $user->email;
+                $item->save();
+
+                $item->writeLog(
+                    id: $item->id,
+                    action: 'ASSIGN_TO_ME',
+                    oldStatus: $item->status,
+                    newStatus: $item->status,
+                    note: 'Tự nhận công việc: ' . $user->name . ' (' . $user->email . ')'
+                );
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Đã nhận công việc thành công.'
+            ]);
+
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            \Log::error('Assign maintenance system to self failed', [
+                'id' => $id,
+                'user' => $user->email,
+                'error' => $e->getMessage()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Có lỗi xảy ra khi nhận công việc.'
+            ], 500);
+        }
+    }
+
 
     /**
      * Cập nhật trường actual_duration cho một MaintenanceSystem cụ thể.

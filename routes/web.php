@@ -120,7 +120,10 @@ Route::middleware('auth')->group(function () {
                 [MaintenanceSystemController::class, 'changeStatus']
             )->name('change-status.update');
 
-
+            Route::post(
+                '/{maintenanceSystem}/assign-to-me',
+                [MaintenanceSystemController::class, 'assignToMe']
+            )->name('assign-to-me');
         });
     Route::resource('maintenance-requests', MaintenanceRequestController::class)->except(['show']);
     // Route::resource('maintenance-system', MaintenanceSystemController::class);

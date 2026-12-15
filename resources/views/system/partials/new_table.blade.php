@@ -156,6 +156,19 @@
                                                     </li>
                                                 @endif
                                             @endcan
+                                            @if(
+                                                auth()->user()->hasAnyRole(['technician_system', 'admin'])
+                                                && blank($item->technician_email)
+                                            )
+                                                <li>
+                                                    <a href="javascript:void(0)"
+                                                        class="dropdown-item text-success"
+                                                        onclick="assignMaintenanceToMe({{ $item->id }}, this)">
+                                                        <i class="bi bi-person-check"></i>
+                                                        Gán công việc cho tôi
+                                                    </a>
+                                                </li>
+                                            @endif
                                             @role('admin')
                                             <li>
                                                 <a href="javascript:void(0)"
@@ -329,6 +342,19 @@
                                         @endif
                                     @endcan
                                     @endhasanyrole
+                                    @if(
+                                        auth()->user()->hasAnyRole(['technician_system', 'admin'])
+                                        && blank($item->technician_email)
+                                    )
+                                        <li>
+                                            <a href="javascript:void(0)"
+                                                class="dropdown-item text-success"
+                                                onclick="assignMaintenanceToMe({{ $item->id }}, this)">
+                                                <i class="bi bi-person-check"></i>
+                                                Gán công việc cho tôi
+                                            </a>
+                                        </li>
+                                    @endif
                                     @role('admin')
                                     <li>
                                         <a href="javascript:void(0)"
@@ -505,6 +531,46 @@ document.addEventListener('DOMContentLoaded', function () {
         })
         .catch(error => {
             alert('Đã xảy ra lỗi. Vui lòng thử lại.');
+        });
+    }
+</script>
+<script>
+    function assignMaintenanceToMe(id, el) {
+        if (!confirm('Bạn có chắc muốn nhận công việc này không?')) {
+            return;
+        }
+
+        el.style.pointerEvents = 'none';
+        el.style.opacity = '0.5';
+
+        fetch(`/maintenance-system/${id}/assign-to-me`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector(
+                    'meta[name="csrf-token"]'
+                ).getAttribute('content'),
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(async response => {
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Không thể nhận công việc.');
+            }
+
+            return data;
+        })
+        .then(data => {
+            alert(data.message || 'Đã nhận công việc thành công.');
+            window.location.reload();
+        })
+        .catch(error => {
+            alert(error.message || 'Có lỗi xảy ra.');
+
+            el.style.pointerEvents = '';
+            el.style.opacity = '';
         });
     }
 </script>
