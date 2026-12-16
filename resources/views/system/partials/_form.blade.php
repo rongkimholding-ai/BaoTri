@@ -127,6 +127,7 @@
         <input name="branch_email" class="form-control form-branch-email" value="{{ old('branch_email', $maintenanceSystem->branch_email ?? '') }}">
     </div>
 
+    @if(auth()->user()->hasAnyRole(['technician_system', 'admin']))
     {{-- Tên kỹ thuật viên --}}
     <div class="col-md-4 mb-3">
         <label>{{ config('system.fields.technician_name') ?? 'Tên kỹ thuật viên' }}</label>
@@ -152,7 +153,7 @@
         <label>{{ config('system.fields.technician_email') ?? 'Email kỹ thuật viên' }}</label>
         <input name="technician_email" class="form-control technician-email" value="{{ old('technician_email', $maintenanceSystem->technician_email ?? '') }}">
     </div>
-
+    @endif
 
     {{-- Giải pháp khắc phục --}}
     <div class="col-md-12 mb-3">
