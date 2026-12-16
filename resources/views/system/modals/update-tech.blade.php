@@ -25,8 +25,8 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label for="technician_email" class="form-label">Email kỹ thuật viên <span class="text-danger">*</span></label>
-                        <input type="email" class="form-control" id="technician_email" name="technician_email" maxlength="255" required>
+                        <label for="technician_mail" class="form-label">Email kỹ thuật viên <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="technician_mail" name="technician_mail" maxlength="255" required>
                     </div>
                     <div class="mb-3">
                         <label for="technician_mobile" class="form-label">Số điện thoại</label>
@@ -46,21 +46,29 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const technicianNameSelect = document.getElementById('technician_name');
-    const technicianEmailInput = document.getElementById('technician_email');
+    const technicianEmailInput = document.getElementById('technician_mail');
     const technicianMobileInput = document.getElementById('technician_mobile');
 
-    // Auto-fill email & mobile from option data-*
-    technicianNameSelect?.addEventListener('change', function() {
-        const selected = this.options[this.selectedIndex];
-        if (selected && selected.value) {
-            const email = selected.getAttribute('data-email') || '';
-            const mobile = selected.getAttribute('data-mobile') || '';
-            technicianEmailInput.value = email;
-            technicianMobileInput.value = mobile;
-        } else {
-            technicianEmailInput.value = '';
-            technicianMobileInput.value = '';
-        }
-    });
+    if (technicianNameSelect) {
+        technicianNameSelect.addEventListener('change', function () {
+            const selectedOption = this.options[this.selectedIndex];
+
+            if (!selectedOption || !selectedOption.value) {
+                technicianEmailInput.value = '';
+                technicianMobileInput.value = '';
+                return;
+            }
+
+            const email = selectedOption.dataset.email || '';
+            const mobile = selectedOption.dataset.mobile || '';
+
+            technicianEmailInput.value = email.trim();
+            technicianMobileInput.value = mobile.trim();
+
+            // Kích hoạt sự kiện input/change nếu có code khác theo dõi
+            technicianEmailInput.dispatchEvent(new Event('input', { bubbles: true }));
+            technicianEmailInput.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    }
 });
 </script>
