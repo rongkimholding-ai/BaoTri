@@ -395,7 +395,7 @@ $(function () {
         const updateTechForm = $('#updateTechForm')[0];
         const errorBox = $('#updateTechError');
         const technicianNameSelect = $('#technician_name');
-        const technicianEmailInput = $('#technician_email');
+        const technicianEmailInput = $('#updateTechModal #update_technician_email');
         const technicianMobileInput = $('#technician_mobile');
 
         updateTechForm.action = action ? action : "/maintenance-system/update-technician-info/" + id;

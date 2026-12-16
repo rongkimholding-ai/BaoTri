@@ -25,8 +25,8 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label for="technician_mail" class="form-label">Email kỹ thuật viên <span class="text-danger">*</span></label>
-                        <input type="email" class="form-control" id="technician_mail" name="technician_mail" maxlength="255" required>
+                        <label for="technician_email" class="form-label">Email kỹ thuật viên <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="update_technician_email" name="technician_email" maxlength="255" required>
                     </div>
                     <div class="mb-3">
                         <label for="technician_mobile" class="form-label">Số điện thoại</label>
@@ -46,29 +46,20 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const technicianNameSelect = document.getElementById('technician_name');
-    const technicianEmailInput = document.getElementById('technician_mail');
+    const technicianEmailInput = document.getElementById('update_technician_email');
     const technicianMobileInput = document.getElementById('technician_mobile');
 
-    if (technicianNameSelect) {
-        technicianNameSelect.addEventListener('change', function () {
-            const selectedOption = this.options[this.selectedIndex];
+    technicianNameSelect?.addEventListener('change', function () {
+        const selectedOption = this.options[this.selectedIndex];
 
-            if (!selectedOption || !selectedOption.value) {
-                technicianEmailInput.value = '';
-                technicianMobileInput.value = '';
-                return;
-            }
+        if (!selectedOption || !selectedOption.value) {
+            technicianEmailInput.value = '';
+            technicianMobileInput.value = '';
+            return;
+        }
 
-            const email = selectedOption.dataset.email || '';
-            const mobile = selectedOption.dataset.mobile || '';
-
-            technicianEmailInput.value = email.trim();
-            technicianMobileInput.value = mobile.trim();
-
-            // Kích hoạt sự kiện input/change nếu có code khác theo dõi
-            technicianEmailInput.dispatchEvent(new Event('input', { bubbles: true }));
-            technicianEmailInput.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-    }
+        technicianEmailInput.value = selectedOption.dataset.email || '';
+        technicianMobileInput.value = selectedOption.dataset.mobile || '';
+    });
 });
 </script>
