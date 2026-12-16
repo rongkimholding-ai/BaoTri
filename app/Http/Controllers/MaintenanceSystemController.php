@@ -118,15 +118,26 @@ class MaintenanceSystemController extends Controller
             ->paginate(20, ['*'], 'completed_page')
             ->withQueryString();
 
-        // Counts
-        $totalCount = $cloneQuery()->count();
-        $processingCount = $cloneQuery()
-            ->whereNotNull('technician_name')
-            ->whereNotIn('status', [$completedStatus, $latedStatus, $newStatus])
-            ->count();
-        $completedCount = $cloneQuery()
-            ->where('is_confirmed', true)
-            ->count();
+        // Counts - đồng bộ điều kiện với danh sách hiển thị
+        // Tổng số công việc
+        $totalCount = $applyKeyword(
+            $cloneQuery()
+        )->count();
+
+        // Số công việc đang xử lý
+        // Bao gồm cả công việc chưa được gán kỹ thuật viên
+        $processingCount = $applyKeyword(
+            $cloneQuery()->whereNotIn('status', [
+                $completedStatus,
+                $latedStatus,
+                $newStatus
+            ])
+        )->count();
+
+        // Số công việc đã nghiệm thu
+        $completedCount = $applyKeyword(
+            $cloneQuery()->where('is_confirmed', true)
+        )->count();
 
         $stores = $this->getData();
         $techs = method_exists($this, 'getTechnicianData') ? $this->getTechnicianData() : [];
