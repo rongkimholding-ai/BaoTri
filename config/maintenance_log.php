@@ -19,7 +19,9 @@ return [
 
         'ACCEPTANCE' => 'Nghiệm thu',
 
-        'CHANGE_STATUS_ADMIN' => 'ADMIN đổi trạng thái'
+        'CHANGE_STATUS_ADMIN' => 'ADMIN đổi trạng thái',
+
+        'ASSIGN_TO_ME' => "Gán cho KTV",
 
     ],
 

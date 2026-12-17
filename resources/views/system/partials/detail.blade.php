@@ -283,6 +283,7 @@
                                     'UPDATE' => 'primary',
                                     'CHANGE_STATUS' => 'warning',
                                     'CHANGE_TECHNICIAN' => 'info',
+                                    'ASSIGN_TO_ME' => 'info',
                                     'CHANGE_SLA' => 'secondary',
                                     'COMPLETE' => 'success',
                                     'REOPEN' => 'danger',
