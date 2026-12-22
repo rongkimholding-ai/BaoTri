@@ -55,6 +55,7 @@
                                 $acceptanceResultValue = (!empty($acceptanceResultKey) && isset($acceptanceList[$acceptanceResultKey])) 
                                     ? $acceptanceList[$acceptanceResultKey] 
                                     : (empty($acceptanceResultKey) ? '' : $acceptanceResultKey);
+                                $timeName = $item->standard_completion_time ? ($realTimeMap[$item->standard_completion_time]['name'] ?? $item->standard_completion_time) : '';
                             @endphp
                             <tr data-id="{{ $item->id }}" class="tr-row-link" data-detail-url="{{ $detailRoute }}">
                                 <td class="text-center">
@@ -78,8 +79,8 @@
                                     <div class="text-muted small">{{ $item->technician_email }}</div>
                                 </td>
                                 <td style="min-width: 100px;max-width: 150px;">
-                                    @php
-                                        $sla_configs = config('real_time');
+                                    <!-- @php
+                                        $sla_configs = config('real_time_ht');
                                         $sla_display = '-';
                                         if (!empty($item->standard_completion_time)) {
                                             $configItem = collect($sla_configs)->firstWhere('key', $item->standard_completion_time);
@@ -89,13 +90,13 @@
                                                 $sla_display = $item->standard_completion_time;
                                             }
                                         }
-                                    @endphp
-                                    {{ $sla_display }}
+                                    @endphp -->
+                                    {{ $timeName }}
                                 </td>
                                 <td style="min-width: 300px;max-width: 350px;">
                                     Ngày yêu cầu:
-                                    {{ $item->request_date ? \Carbon\Carbon::parse($item->request_date)->format('d/m/Y H:i:s') : '' }}<br>
-                                    Yêu cầu hoàn thành: {{ $item->standard_completion_time }}
+                                    {{ $item->request_date ? \Carbon\Carbon::parse($item->request_date)->format('d/m/Y H:i:s') : '' }}
+                                    <!--<br> Yêu cầu hoàn thành: {{ $timeName }} -->
                                     @if($item->actual_completion_date)
                                         <br>Ngày hoàn thành:
                                         {{ \Carbon\Carbon::parse($item->actual_completion_date)->format('d/m/Y H:i:s') }}

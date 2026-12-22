@@ -7,7 +7,8 @@
     $acceptanceList = collect(config('acceptance'))->pluck('name', 'key');
     $StatusBadgeList = config('sla_status.badge');
     $slaStatusCode = config('sla_status.code_ht');
-    // dd($techs); die;
+    $realTimeMap = collect(config('real_time_ht'))->keyBy('key');
+    // dd($realTimeMap); die;
 @endphp
 
 <x-app-layout :title="$title">
@@ -174,6 +175,7 @@
                 @include('system.partials.new_table', [
                     'items' => $tab['requests'],
                     'stores' => $stores,
+                    'realTimeMap' => $realTimeMap
                 ])
             </div>
         @endforeach
