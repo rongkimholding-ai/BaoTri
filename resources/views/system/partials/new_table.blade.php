@@ -101,7 +101,7 @@
                                         {{ \Carbon\Carbon::parse($item->actual_completion_date)->format('d/m/Y H:i:s') }}
                                     @endif
                                     @if($item->actual_duration)
-                                        <br>Thời gian thực tế: {{ ($item->actual_duration) }}
+                                        <br>Thời gian thực tế: {{ format_duration($item->actual_duration) }}
                                     @endif
                                     <hr>
                                     Tạo: {{ \Carbon\Carbon::parse($item->created_at)->format('d/m/Y H:i:s') }}<br>
@@ -314,7 +314,7 @@
                             @endif
                             @if($item->actual_duration)
                                 <div class="mb-1 small">
-                                    <span class="fw-semibold">Thời gian thực tế:</span> {{ ($item->actual_duration) }}
+                                    <span class="fw-semibold">Thời gian thực tế:</span> {{ format_duration($item->actual_duration) }}
                                 </div>
                             @endif
                             {{-- Không hiển thị Tạo, Cập nhật --}}
