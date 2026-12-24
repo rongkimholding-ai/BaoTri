@@ -34,9 +34,14 @@ class PendingSystemSlaQuery
         $case .= "ELSE NULL END";
 
         return MaintenanceSystem::query()
+            // ->whereIn('status', [
+            //     config('sla_status.code_ht.PENDING'),
+            //     config('sla_status.code_ht.PENDING_CONTRACTOR'),
+            // ])
             ->whereIn('status', [
-                config('sla_status.code_ht.PENDING'),
-                config('sla_status.code_ht.PENDING_CONTRACTOR'),
+                config('sla_status.code_ht.PROCESSING'),
+                config('sla_status.code_ht.CONTINUE_PROCESSING'),
+                config('sla_status.code_ht.REOPEN'),
             ])
             ->whereNotNull('request_date')
             ->whereRaw("
