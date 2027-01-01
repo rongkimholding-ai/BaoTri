@@ -77,4 +77,40 @@ class SlaCalculatorService
             ? config('sla_status.code_ht.COMPLETED')
             : config('sla_status.code_ht.LATED');
     }
+
+    /**
+     * Tính thời gian thực tế từ lúc bắt đầu đến lúc hoàn thành.
+     * Không giới hạn giờ hành chính, ngày làm việc hoặc ngày nghỉ.
+     */
+    public function calculateElapsedDuration(
+        Carbon|string $start,
+        Carbon|string $end
+    ): string {
+        $startAt = $start instanceof Carbon
+            ? $start->copy()
+            : Carbon::parse($start);
+
+        $endAt = $end instanceof Carbon
+            ? $end->copy()
+            : Carbon::parse($end);
+
+        $seconds = $endAt->getTimestamp() - $startAt->getTimestamp();
+
+        if ($seconds < 0) {
+            throw new \InvalidArgumentException(
+                'Thời gian hoàn thành không được nhỏ hơn thời gian bắt đầu.'
+            );
+        }
+
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $remainingSeconds = $seconds % 60;
+
+        return sprintf(
+            '%02d:%02d:%02d',
+            $hours,
+            $minutes,
+            $remainingSeconds
+        );
+    }
 }
