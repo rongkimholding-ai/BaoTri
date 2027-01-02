@@ -167,6 +167,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 });
 
 Route::prefix('holiday-calendars')
+    ->middleware('auth')
     ->name('holiday-calendars.')
     ->group(function () {
 
