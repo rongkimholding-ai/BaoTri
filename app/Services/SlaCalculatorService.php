@@ -113,4 +113,20 @@ class SlaCalculatorService
             $remainingSeconds
         );
     }
+
+    /**
+     * Tính thời gian hoàn thành bảo trì hệ thống.
+     * Chỉ tính thời gian nằm trong khung 08:00 - 17:00.
+     */
+    public function calculateSystemDuration(
+        Carbon|string $start,
+        Carbon|string $end
+    ): string {
+        $seconds = BusinessTimeHelper::diffInWorkingHourSeconds(
+            $start,
+            $end
+        );
+
+        return BusinessTimeHelper::formatDuration($seconds);
+    }
 }

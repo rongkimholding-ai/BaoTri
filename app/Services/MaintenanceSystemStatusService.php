@@ -154,10 +154,10 @@ class MaintenanceSystemStatusService
         // Tính SLA
         try {
             $data['actual_duration'] = $this->slaCalculatorService
-                ->calculateElapsedDuration(
-                    $maintenanceSystem->request_date,
-                    $now
-                );
+            ->calculateSystemDuration(
+                $maintenanceSystem->request_date,
+                $now
+            );
         } catch (\Throwable $e) {
             LogService::error('maintenance', 'SLA duration calculation failed', [
                 'request_id' => $maintenanceSystem->id,

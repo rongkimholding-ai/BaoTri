@@ -133,4 +133,64 @@ class BusinessTimeHelper
         // Kiểm tra có trong khoảng giờ hành chính hay không
         return $time->between($start, $end, false);
     }
+
+    /**
+     * Tính tổng thời gian trong khung giờ 08:00 - 17:00.
+     * Không áp dụng điều kiện thứ, ngày lễ hoặc severity.
+     */
+    public static function diffInWorkingHourSeconds(
+        Carbon|string $start,
+        Carbon|string $end
+    ): int {
+        $timezone = config('app.timezone', 'Asia/Ho_Chi_Minh');
+
+        $startAt = ($start instanceof Carbon
+            ? $start->copy()
+            : Carbon::parse($start, $timezone)
+        )->setTimezone($timezone);
+
+        $endAt = ($end instanceof Carbon
+            ? $end->copy()
+            : Carbon::parse($end, $timezone)
+        )->setTimezone($timezone);
+
+        if ($startAt->gte($endAt)) {
+            return 0;
+        }
+
+        $seconds = 0;
+        $currentDate = $startAt->copy()->startOfDay();
+
+        while ($currentDate->lte($endAt)) {
+            $dayStart = $currentDate->copy()->setTime(
+                self::WORK_START_HOUR,
+                0,
+                0
+            );
+
+            $dayEnd = $currentDate->copy()->setTime(
+                self::WORK_END_HOUR,
+                0,
+                0
+            );
+
+            // Lấy thời điểm bắt đầu nằm trong khung giờ làm việc
+            $from = $startAt->greaterThan($dayStart)
+                ? $startAt->copy()
+                : $dayStart;
+
+            // Lấy thời điểm kết thúc nằm trong khung giờ làm việc
+            $to = $endAt->lessThan($dayEnd)
+                ? $endAt->copy()
+                : $dayEnd;
+
+            if ($from->lt($to)) {
+                $seconds += $to->getTimestamp() - $from->getTimestamp();
+            }
+
+            $currentDate->addDay();
+        }
+
+        return $seconds;
+    }
 }
