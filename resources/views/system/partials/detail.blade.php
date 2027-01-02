@@ -259,13 +259,43 @@
             </div>
         </div>
     </div>
+    
+{{-- Lịch sử trạng thái --}}
+<div class="tab-pane fade" id="history-tab-pane" role="tabpanel" aria-labelledby="history-tab">
 
-    {{-- Lịch sử --}}
-    <div class="tab-pane fade" id="history-tab-pane" role="tabpanel" aria-labelledby="history-tab">
-        <div class="card border-0">
-            <div class="card-header fw-semibold py-2 small">Lịch sử</div>
-            <div class="card-body p-0">
+    @php
+        $actions = config('maintenance_log.actions', []);
+        $statusNames = config('sla_status.names_ht', []);
+        $editingLogId = old('_log_id');
+    @endphp
+
+    <div class="card border-0">
+        <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center">
+            <span>Lịch sử trạng thái</span>
+        </div>
+
+        <div class="card-body p-0">
+
+            {{-- THÔNG BÁO --}}
+            @if(session('success'))
+                <div class="alert alert-success mb-0 p-3">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="alert alert-danger mb-0 p-3">
+                    <ul class="mb-0">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="table-responsive">
                 <table class="table table-bordered table-hover mb-0 align-middle text-center small">
+
                     <thead class="table-light">
                         <tr>
                             <th width="150">Thời gian</th>
@@ -273,10 +303,18 @@
                             <th width="140">Thao tác</th>
                             <th width="250">Trạng thái</th>
                             <th>Ghi chú</th>
+
+                            {{-- Chỉ thêm cột cho admin --}}
+                            @role('admin')
+                                <th width="130">Thao tác</th>
+                            @endrole
                         </tr>
                     </thead>
+
                     <tbody>
-                        @forelse($maintenanceSystem->logs as $log)
+
+                        @forelse($maintenanceSystem->logs->sortByDesc('created_at') as $log)
+
                             @php
                                 $actionColor = match ($log->action) {
                                     'CREATE' => 'success',
@@ -287,34 +325,277 @@
                                     'CHANGE_SLA' => 'secondary',
                                     'COMPLETE' => 'success',
                                     'REOPEN' => 'danger',
+                                    'ACCEPTANCE' => 'success',
+                                    'CHANGE_STATUS_ADMIN' => 'danger',
                                     default => 'dark',
                                 };
-                                $actionName = config('maintenance_log.actions')[$log->action] ?? $log->action;
-                                $oldStatusName = config('sla_status.names')[$log->old_status] ?? $log->old_status;
-                                $newStatusName = config('sla_status.names')[$log->new_status] ?? $log->new_status;
+
+                                $actionName = $actions[strtoupper($log->action)]
+                                    ?? $log->action;
+
+                                $oldStatusName = $statusNames[strtoupper($log->old_status ?? '')]
+                                    ?? $log->old_status;
+
+                                $newStatusName = $statusNames[strtoupper($log->new_status ?? '')]
+                                    ?? $log->new_status;
+
+                                $isEditing = (string) $editingLogId === (string) $log->id;
+
+                                $formAction = $isEditing ? old('action', $log->action) : $log->action;
+                                $formOldStatus = $isEditing ? old('old_status', $log->old_status) : $log->old_status;
+                                $formNewStatus = $isEditing ? old('new_status', $log->new_status) : $log->new_status;
+
+                                $formActionKey = strtoupper((string) $formAction);
+                                $formOldStatusKey = strtoupper((string) $formOldStatus);
+                                $formNewStatusKey = strtoupper((string) $formNewStatus);
                             @endphp
+
+                            {{-- DÒNG LỊCH SỬ --}}
                             <tr>
-                                <td>{{ \Carbon\Carbon::parse($log->created_at)->format('d/m/Y H:i:s') }}</td>
-                                <td>{{ $log->performed_by }}</td>
                                 <td>
-                                    <span class="badge bg-{{ $actionColor }}">{{ $actionName }}</span>
+                                    {{ $log->created_at?->format('d/m/Y H:i:s') ?? '-' }}
                                 </td>
+
                                 <td>
-                                    @if($log->old_status)
-                                        <span class="badge bg-secondary">{{ $oldStatusName }}</span>
+                                    {{ $log->performed_by }}
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-{{ $actionColor }}">
+                                        {{ $actionName }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @if($oldStatusName)
+                                        <span class="badge bg-secondary">
+                                            {{ $oldStatusName }}
+                                        </span>
                                         <i class="bi bi-arrow-right mx-1"></i>
                                     @endif
-                                    @if($log->new_status)
-                                        <span class="badge bg-primary">{{ $newStatusName }}</span>
-                                    @else
+
+                                    @if($newStatusName)
+                                        <span class="badge bg-primary">
+                                            {{ $newStatusName }}
+                                        </span>
+                                    @elseif(!$oldStatusName)
                                         -
                                     @endif
                                 </td>
-                                <td>{{ $log->note ?: '-' }}</td>
+
+                                <td class="text-start" style="min-width:200px; max-width:400px;">
+                                    <div style="white-space:pre-line; overflow-wrap:anywhere; max-height:80px; overflow-y:auto;">
+                                        {{ $log->note ?: '-' }}
+                                    </div>
+                                </td>
+
+                                {{-- CHỈ ADMIN CÓ NÚT SỬA --}}
+                                @role('admin')
+                                <td>
+                                    <div class="d-flex justify-content-center gap-1">
+
+                                        {{-- SỬA --}}
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-primary log-edit-toggle"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#editLog{{ $log->id }}"
+                                            aria-expanded="{{ $isEditing ? 'true' : 'false' }}"
+                                            title="Sửa lịch sử">
+                                            Sửa
+                                    </button>
+
+                                        {{-- XÓA --}}
+                                        <form method="POST"
+                                            action="{{ route(
+                                                'maintenance-system-logs.destroy',
+                                                [
+                                                    'maintenance_system_id' => $maintenanceSystem->id,
+                                                    'log_id' => $log->id
+                                                ]
+                                            ) }}"
+                                            onsubmit="return confirm('Bạn có chắc chắn muốn xóa bản ghi lịch sử #{{ $log->id }}? Dữ liệu đã xóa không thể khôi phục.')">
+
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                Xóa
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+                                </td>
+                            @endrole
                             </tr>
+
+                            {{-- FORM SỬA HIỂN THỊ NGAY DƯỚI BẢN GHI --}}
+                            @role('admin')
+                                <tr class="log-edit-row">
+                                    <td colspan="6" class="p-0">
+                                        <div class="collapse log-edit-collapse {{ $isEditing ? 'show' : '' }}"
+                                            id="editLog{{ $log->id }}">
+                                            <div class="log-edit-inner">
+                                                <div class="bg-light border-top p-3 text-start">
+                                                {{-- GIỮ NGUYÊN TOÀN BỘ FORM HIỆN TẠI --}}
+                                                <div class="fw-semibold mb-3 text-primary">
+                                                    <i class="bi bi-pencil-square me-1"></i>
+                                                    Chỉnh sửa lịch sử #{{ $log->id }}
+                                                </div>
+
+                                                <form method="POST"
+                                                    action="{{ route(
+                                                        'maintenance-system-logs.update',
+                                                        [
+                                                            'maintenance_system_id' => $maintenanceSystem->id,
+                                                            'log_id' => $log->id
+                                                        ]
+                                                    ) }}">
+
+                                                    @csrf
+                                                    @method('PUT')
+
+                                                    <input type="hidden"
+                                                        name="_log_id"
+                                                        value="{{ $log->id }}">
+
+                                                    <div class="row g-2">
+
+                                                        {{-- ACTION --}}
+                                                        <div class="col-md-6">
+                                                            <label class="form-label fw-semibold">
+                                                                Thao tác
+                                                            </label>
+
+                                                            <select name="action"
+                                                                    class="form-select form-select-sm"
+                                                                    required>
+                                                                @if($formAction && !isset($actions[$formActionKey]))
+                                                                    <option value="{{ $formAction }}" selected>
+                                                                        {{ $formAction }}
+                                                                    </option>
+                                                                @endif
+
+                                                                @foreach($actions as $key => $value)
+                                                                    <option value="{{ $key }}"
+                                                                        @selected($formActionKey === strtoupper($key))>
+                                                                        {{ $value }}
+                                                                    </option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+
+                                                        {{-- PERFORMED BY --}}
+                                                        <div class="col-md-6">
+                                                            <label class="form-label fw-semibold">
+                                                                Người thực hiện
+                                                            </label>
+
+                                                            <input type="text"
+                                                                name="performed_by"
+                                                                maxlength="191"
+                                                                required
+                                                                class="form-control form-control-sm"
+                                                                value="{{ $isEditing ? old('performed_by', $log->performed_by) : $log->performed_by }}">
+                                                        </div>
+
+                                                        {{-- OLD STATUS --}}
+                                                        <div class="col-md-6">
+                                                            <label class="form-label fw-semibold">
+                                                                Trạng thái trước
+                                                            </label>
+
+                                                            <select name="old_status"
+                                                                    class="form-select form-select-sm">
+
+                                                                <option value="">-- Không có --</option>
+
+                                                                @if($formOldStatus && !isset($statusNames[$formOldStatusKey]))
+                                                                    <option value="{{ $formOldStatus }}" selected>
+                                                                        {{ $formOldStatus }}
+                                                                    </option>
+                                                                @endif
+
+                                                                @foreach($statusNames as $key => $value)
+                                                                    <option value="{{ $key }}"
+                                                                        @selected($formOldStatusKey === strtoupper($key))>
+                                                                        {{ $value }}
+                                                                    </option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+
+                                                        {{-- NEW STATUS --}}
+                                                        <div class="col-md-6">
+                                                            <label class="form-label fw-semibold">
+                                                                Trạng thái sau
+                                                            </label>
+
+                                                            <select name="new_status"
+                                                                    class="form-select form-select-sm">
+
+                                                                <option value="">-- Không có --</option>
+
+                                                                @if($formNewStatus && !isset($statusNames[$formNewStatusKey]))
+                                                                    <option value="{{ $formNewStatus }}" selected>
+                                                                        {{ $formNewStatus }}
+                                                                    </option>
+                                                                @endif
+
+                                                                @foreach($statusNames as $key => $value)
+                                                                    <option value="{{ $key }}"
+                                                                        @selected($formNewStatusKey === strtoupper($key))>
+                                                                        {{ $value }}
+                                                                    </option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+
+                                                        {{-- NOTE --}}
+                                                        <div class="col-12">
+                                                            <label class="form-label fw-semibold">
+                                                                Ghi chú
+                                                            </label>
+
+                                                            <textarea name="note"
+                                                                    rows="3"
+                                                                    class="form-control form-control-sm">{{ $isEditing ? old('note', $log->note) : $log->note }}</textarea>
+                                                        </div>
+
+                                                    </div>
+
+                                                    <div class="d-flex justify-content-end gap-2 mt-3">
+
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-secondary"
+                                                                data-bs-toggle="collapse"
+                                                                data-bs-target="#editLog{{ $log->id }}">
+                                                            Đóng
+                                                        </button>
+
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-primary"
+                                                                onclick="return confirm('Bạn có chắc chắn muốn cập nhật lịch sử này?')">
+                                                            <i class="bi bi-save me-1"></i>
+                                                            Lưu thay đổi
+                                                        </button>
+
+                                                    </div>
+
+                                                </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endrole
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">Chưa có lịch sử xử lý.</td>
+                                <td colspan="@role('admin') 6 @else 5 @endrole"
+                                    class="text-center text-muted py-4">
+                                    Chưa có lịch sử xử lý.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -323,3 +604,64 @@
         </div>
     </div>
 </div>
+
+<style>
+    /* Loại bỏ khoảng trống của dòng chứa form */
+    .log-edit-row > td {
+        padding: 0 !important;
+        border-top: 0 !important;
+        border-bottom: 0 !important;
+    }
+
+    /* Hiệu ứng mở rộng chiều cao */
+    .log-edit-collapse {
+        overflow: hidden;
+    }
+
+    .log-edit-collapse.collapsing {
+        transition: height 0.45s cubic-bezier(.22, .61, .36, 1) !important;
+    }
+
+    /* Nội dung form */
+    .log-edit-inner {
+        opacity: 1;
+        transform: translateY(0);
+        transition:
+            opacity 0.25s ease,
+            transform 0.25s ease;
+    }
+
+    /* Khi đang đóng hoặc mở */
+    .log-edit-collapse.collapsing .log-edit-inner {
+        opacity: 0.7;
+        transform: translateY(-4px);
+    }
+
+    /* Mũi tên trên nút Sửa */
+    .log-edit-chevron {
+        display: inline-block;
+        transition: transform 0.3s ease;
+    }
+
+    .log-edit-toggle[aria-expanded="true"] .log-edit-chevron {
+        transform: rotate(180deg);
+    }
+
+    /* Hiệu ứng hover */
+    .log-edit-toggle {
+        transition:
+            background-color 0.2s ease,
+            color 0.2s ease,
+            border-color 0.2s ease;
+    }
+
+    /* Tôn trọng thiết lập giảm chuyển động của người dùng */
+    @media (prefers-reduced-motion: reduce) {
+        .log-edit-collapse.collapsing,
+        .log-edit-inner,
+        .log-edit-chevron,
+        .log-edit-toggle {
+            transition: none !important;
+        }
+    }
+</style>

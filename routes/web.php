@@ -4,6 +4,7 @@ use App\Http\Controllers\HolidayCalendarController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\MaintenanceRequestController;
 use App\Http\Controllers\MaintenanceSystemController;
+use App\Http\Controllers\MaintenanceSystemLogController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
@@ -131,7 +132,27 @@ Route::middleware('auth')->group(function () {
     Route::get('/tool/import-store-location', [StoreController::class, 'importLocation']);
 });
 
+Route::prefix('maintenance-system-logs')
+    ->name('maintenance-system-logs.')
+    ->middleware('auth')
+    ->group(function () {
+        // Lưu nội dung chỉnh sửa.
+        Route::put(
+            '/{maintenance_system_id}/{log_id}',
+            [MaintenanceSystemLogController::class, 'update']
+        )
+            ->whereNumber('maintenance_system_id')
+            ->whereNumber('log_id')
+            ->name('update');
 
+        Route::delete(
+            '/{maintenance_system_id}/{log_id}',
+            [MaintenanceSystemLogController::class, 'destroy']
+        )
+            ->whereNumber('maintenance_system_id')
+            ->whereNumber('log_id')
+            ->name('destroy');
+    });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post(
