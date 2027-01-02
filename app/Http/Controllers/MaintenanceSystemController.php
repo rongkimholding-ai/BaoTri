@@ -1032,7 +1032,7 @@ class MaintenanceSystemController extends Controller
 
         // Sử dụng service đã có để tính actual_duration (giả sử là chuỗi 'HH:MM:SS')
         $slaService = app(SlaCalculatorService::class);
-        $actualDuration = $slaService->calculateElapsedDuration($item->request_date, Carbon::parse($end));
+        $actualDuration = $slaService->calculateSystemDuration($item->request_date, Carbon::parse($end));
 
         $item->actual_duration = $actualDuration;
         $item->save();
